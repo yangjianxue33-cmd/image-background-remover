@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Remove Background</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+      background: #f8f9fa;
+      color: #333;
+    }
+    .container {
+      max-width: 600px;
+      width: 100%;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 1.5rem;
+      color: #1a73e8;
+    }
+    .upload-area {
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 2rem;
+      margin: 1rem 0;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .upload-area:hover {
+      border-color: #1a73e8;
+    }
+    #fileInput {
+      display: none;
+    }
+    #preview {
+      max-width: 100%;
+      max-height: 400px;
+      margin: 1rem auto;
+      display: none;
+    }
+    #result {
+      max-width: 100%;
+      max-height: 400px;
+      margin: 1rem auto;
+      display: none;
+    }
+    button {
+      background: #1a73e8;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .loading {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🖼️ Remove Background</h1>
+    <p>Upload an image to remove its background instantly.</p>
+    
+    <div class="upload-area" id="dropArea">
+      <p>Drag & drop your image here<br/>or click to browse</p>
+      <input type="file" id="fileInput" accept="image/*" />
+    </div>
+
+    <img id="preview" alt="Preview" />
+    <img id="result" alt="Result" />
+
+    <button id="processBtn" disabled>Remove Background</button>
+    <div class="loading" id="loading">Processing... ⏳</div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const dropArea = document.getElementById('dropArea');
+    const preview = document.getElementById('preview');
+    const result = document.getElementById('result');
+    const processBtn = document.getElementById('processBtn');
+    const loading = document.getElementById('loading');
+
+    let selectedFile = null;
+
+    // Click to open file picker
+    dropArea.addEventListener('click', () => fileInput.click());
+
+    // Handle file selection
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        selectedFile = e.target.files[0];
+        showPreview(selectedFile);
+      }
+    });
+
+    // Drag and drop
+    dropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropArea.style.borderColor = '#1a73e8';
+    });
+    dropArea.addEventListener('dragleave', () => {
+      dropArea.style.borderColor = '#ccc';
+    });
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.style.borderColor = '#ccc';
+      if (e.dataTransfer.files.length) {
+        selectedFile = e.dataTransfer.files[0];
+        showPreview(selectedFile);
+      }
+    });
+
+    function showPreview(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+        result.style.display = 'none';
+        processBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    processBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+
+      processBtn.disabled = true;
+      loading.style.display = 'block';
+
+      try {
+        const response = await fetch('/remove', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+          alert('Error: ' + (error.error || 'Failed to process image'));
+          return;
+        }
+
+        const blob = await response.blob();
+        const imageUrl = URL.createObjectURL(blob);
+        result.src = imageUrl;
+        result.style.display = 'block';
+        preview.style.display = 'none';
+
+        // Auto-download
+        const a = document.createElement('a');
+        a.href = imageUrl;
+        a.download = 'no-bg.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (err) {
+        alert('Network error. Please try again.');
+        console.error(err);
+      } finally {
+        processBtn.disabled = false;
+        loading.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

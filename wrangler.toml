@@ -1,0 +1,10 @@
+name = "remove-bg-worker"
+main = "worker.js"
+compatibility_date = "2026-03-26"
+
+[vars]
+# REMOVE_BG_API_KEY will be set via wrangler secret or dashboard
+
+[site]
+bucket = "./"
+entry-point = "worker.js"

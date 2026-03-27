@@ -1,10 +1,9 @@
-name = "remove-bg-worker"
-main = "worker.js"
-compatibility_date = "2026-03-26"
+name = "image-background-remover"
+compatibility_date = "2026-03-27"
+account_id = "a435aeb2b899007fa70c1b79bc95ef59"
 
-[vars]
-# REMOVE_BG_API_KEY will be set via wrangler secret or dashboard
+[build]
+command = "npm run build"
 
-[site]
-bucket = "./"
-entry-point = "worker.js"
+[pages]
+build_output_dir = ".next"
